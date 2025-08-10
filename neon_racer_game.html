@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Racer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0a0a0a, #1a1a2e, #16213e);
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .menu {
+            text-align: center;
+            z-index: 100;
+        }
+
+        .title {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 2rem;
+            background: linear-gradient(45deg, #00f5ff, #ff00ff, #ffff00);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: neonGlow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes neonGlow {
+            from { background-position: 0% 50%; }
+            to { background-position: 100% 50%; }
+        }
+
+        .input-group {
+            margin-bottom: 2rem;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #00f5ff;
+        }
+
+        .input-group input {
+            padding: 0.8rem;
+            border: 2px solid #00f5ff;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            font-size: 1rem;
+            width: 250px;
+        }
+
+        .map-selection {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .map-option {
+            padding: 1rem 2rem;
+            border: 2px solid #444;
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 120px;
+        }
+
+        .map-option:hover, .map-option.selected {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0, 245, 255, 0.5);
+        }
+
+        .map-option.city.selected { border-color: #00f5ff; box-shadow: 0 0 20px #00f5ff; }
+        .map-option.tropical.selected { border-color: #00ff88; box-shadow: 0 0 20px #00ff88; }
+        .map-option.desert.selected { border-color: #ffaa00; box-shadow: 0 0 20px #ffaa00; }
+
+        .button {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(45deg, #00f5ff, #ff00ff);
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 0.5rem;
+        }
+
+        .button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(0, 245, 255, 0.7);
+        }
+
+        .game-area {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+            display: none;
+        }
+
+        .road {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background: linear-gradient(180deg, #222, #111);
+        }
+
+        .road.city {
+            background: linear-gradient(180deg, #1a1a2e, #0f0f23);
+        }
+
+        .road.tropical {
+            background: linear-gradient(180deg, #0f4c3a, #083d2f);
+        }
+
+        .road.desert {
+            background: linear-gradient(180deg, #8b4513, #654321);
+        }
+
+        .lane-lines {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: repeating-linear-gradient(
+                0deg,
+                transparent 0px,
+                transparent 40px,
+                white 40px,
+                white 60px
+            );
+            opacity: 0.3;
+            animation: moveLines 1s linear infinite;
+        }
+
+        @keyframes moveLines {
+            from { transform: translateY(-60px); }
+            to { transform: translateY(0); }
+        }
+
+        .player-car {
+            width: 50px;
+            height: 80px;
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            transition: left 0.2s ease;
+            border-radius: 8px;
+        }
+
+        .player-car.city {
+            background: linear-gradient(180deg, #00f5ff, #0099cc);
+            box-shadow: 0 0 15px #00f5ff;
+        }
+
+        .player-car.tropical {
+            background: linear-gradient(180deg, #00ff88, #00cc66);
+            box-shadow: 0 0 15px #00ff88;
+        }
+
+        .player-car.desert {
+            background: linear-gradient(180deg, #ffaa00, #cc8800);
+            box-shadow: 0 0 15px #ffaa00;
+        }
+
+        .enemy-car {
+            width: 50px;
+            height: 80px;
+            position: absolute;
+            border-radius: 8px;
+            background: linear-gradient(180deg, #ff4444, #cc0000);
+            box-shadow: 0 0 10px rgba(255, 68, 68, 0.5);
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 20;
+        }
+
+        .control-btn {
+            width: 80px;
+            height: 80px;
+            border: 3px solid #00f5ff;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.7);
+            color: #00f5ff;
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .control-btn:active {
+            transform: scale(0.9);
+            background: rgba(0, 245, 255, 0.2);
+        }
+
+        .hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 15;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .score {
+            color: #00f5ff;
+            text-shadow: 0 0 10px #00f5ff;
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 2rem;
+            border-radius: 20px;
+            border: 2px solid #ff4444;
+            display: none;
+        }
+
+        .leaderboard {
+            text-align: center;
+            z-index: 100;
+            display: none;
+        }
+
+        .leaderboard h2 {
+            color: #00f5ff;
+            margin-bottom: 1rem;
+        }
+
+        .leaderboard-list {
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            min-width: 300px;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem;
+            border-bottom: 1px solid #333;
+        }
+
+        .explosion {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffff00, #ff4444, transparent);
+            animation: explode 0.5s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes explode {
+            0% {
+                transform: scale(0);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(3);
+                opacity: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .title { font-size: 2rem; }
+            .map-selection { flex-direction: column; align-items: center; }
+            .control-btn { width: 70px; height: 70px; font-size: 1.5rem; }
+            .hud { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Main Menu -->
+        <div class="menu" id="mainMenu">
+            <h1 class="title">NEON RACER</h1>
+            <div class="input-group">
+                <label for="playerName">Enter Your Name:</label>
+                <input type="text" id="playerName" placeholder="Racer" maxlength="15">
+            </div>
+            <div class="map-selection">
+                <div class="map-option city selected" data-map="city">
+                    🌃 City<br><small>Neon Nights</small>
+                </div>
+                <div class="map-option tropical" data-map="tropical">
+                    🏝️ Tropical<br><small>Island Paradise</small>
+                </div>
+                <div class="map-option desert" data-map="desert">
+                    🏜️ Desert<br><small>Sandy Dunes</small>
+                </div>
+            </div>
+            <button class="button" onclick="startGame()">START RACE</button>
+            <button class="button" onclick="showLeaderboard()">LEADERBOARD</button>
+        </div>
+
+        <!-- Game Area -->
+        <div class="game-area" id="gameArea">
+            <div class="road" id="road">
+                <div class="lane-lines"></div>
+                <div class="player-car city" id="playerCar"></div>
+            </div>
+            <div class="hud">
+                <div class="score">Score: <span id="scoreValue">0</span></div>
+            </div>
+            <div class="controls">
+                <div class="control-btn" id="leftBtn">←</div>
+                <div class="control-btn" id="rightBtn">→</div>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div class="game-over" id="gameOver">
+            <h2>GAME OVER</h2>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            <button class="button" onclick="restartGame()">PLAY AGAIN</button>
+            <button class="button" onclick="showMenu()">MAIN MENU</button>
+        </div>
+
+        <!-- Leaderboard -->
+        <div class="leaderboard" id="leaderboard">
+            <h2>🏆 LEADERBOARD 🏆</h2>
+            <div class="leaderboard-list" id="leaderboardList"></div>
+            <button class="button" onclick="showMenu()">BACK TO MENU</button>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        let gameState = {
+            isPlaying: false,
+            score: 0,
+            speed: 2,
+            playerLane: 1, // 0=left, 1=center, 2=right
+            enemyCars: [],
+            selectedMap: 'city',
+            playerName: 'Racer'
+        };
+
+        // Game elements
+        const gameArea = document.getElementById('gameArea');
+        const playerCar = document.getElementById('playerCar');
+        const road = document.getElementById('road');
+        const scoreElement = document.getElementById('scoreValue');
+        const mainMenu = document.getElementById('mainMenu');
+        const gameOverScreen = document.getElementById('gameOver');
+        const leaderboard = document.getElementById('leaderboard');
+
+        // Initialize game
+        function init() {
+            setupEventListeners();
+            loadLeaderboard();
+        }
+
+        function setupEventListeners() {
+            // Map selection
+            document.querySelectorAll('.map-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    document.querySelectorAll('.map-option').forEach(o => o.classList.remove('selected'));
+                    option.classList.add('selected');
+                    gameState.selectedMap = option.dataset.map;
+                });
+            });
+
+            // Touch controls
+            document.getElementById('leftBtn').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                movePlayer(-1);
+            });
+            
+            document.getElementById('rightBtn').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                movePlayer(1);
+            });
+
+            // Click controls for desktop
+            document.getElementById('leftBtn').addEventListener('click', () => movePlayer(-1));
+            document.getElementById('rightBtn').addEventListener('click', () => movePlayer(1));
+
+            // Keyboard controls
+            document.addEventListener('keydown', (e) => {
+                if (!gameState.isPlaying) return;
+                
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                    movePlayer(-1);
+                } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                    movePlayer(1);
+                }
+            });
+        }
+
+        function startGame() {
+            gameState.playerName = document.getElementById('playerName').value || 'Racer';
+            gameState.isPlaying = true;
+            gameState.score = 0;
+            gameState.speed = 2;
+            gameState.playerLane = 1;
+            gameState.enemyCars = [];
+
+            // Apply map theme
+            applyMapTheme();
+            
+            // Hide menu, show game
+            mainMenu.style.display = 'none';
+            gameArea.style.display = 'block';
+            
+            // Start game loop
+            gameLoop();
+            spawnEnemies();
+        }
+
+        function applyMapTheme() {
+            // Remove all theme classes
+            road.className = 'road';
+            playerCar.className = 'player-car';
+            
+            // Add selected theme
+            road.classList.add(gameState.selectedMap);
+            playerCar.classList.add(gameState.selectedMap);
+        }
+
+        function movePlayer(direction) {
+            if (!gameState.isPlaying) return;
+            
+            gameState.playerLane += direction;
+            gameState.playerLane = Math.max(0, Math.min(2, gameState.playerLane));
+            
+            // Update player position
+            const laneWidth = window.innerWidth / 3;
+            const newLeft = (gameState.playerLane * laneWidth) + (laneWidth / 2) - 25;
+            playerCar.style.left = newLeft + 'px';
+        }
+
+        function spawnEnemy() {
+            const enemy = document.createElement('div');
+            enemy.className = 'enemy-car';
+            
+            const lane = Math.floor(Math.random() * 3);
+            const laneWidth = window.innerWidth / 3;
+            const left = (lane * laneWidth) + (laneWidth / 2) - 25;
+            
+            enemy.style.left = left + 'px';
+            enemy.style.top = '-80px';
+            
+            road.appendChild(enemy);
+            gameState.enemyCars.push({
+                element: enemy,
+                lane: lane,
+                y: -80
+            });
+        }
+
+        function spawnEnemies() {
+            if (!gameState.isPlaying) return;
+            
+            spawnEnemy();
+            
+            // Spawn next enemy with increasing frequency
+            const spawnRate = Math.max(800, 2000 - (gameState.score * 10));
+            setTimeout(spawnEnemies, spawnRate);
+        }
+
+        function updateEnemies() {
+            gameState.enemyCars.forEach((enemy, index) => {
+                enemy.y += gameState.speed;
+                enemy.element.style.top = enemy.y + 'px';
+                
+                // Check for collision
+                if (checkCollision(enemy)) {
+                    explode();
+                    endGame();
+                    return;
+                }
+                
+                // Remove off-screen enemies and add score
+                if (enemy.y > window.innerHeight) {
+                    enemy.element.remove();
+                    gameState.enemyCars.splice(index, 1);
+                    gameState.score++;
+                    scoreElement.textContent = gameState.score;
+                    
+                    // Increase speed every 10 points
+                    if (gameState.score % 10 === 0) {
+                        gameState.speed += 0.5;
+                    }
+                }
+            });
+        }
+
+        function checkCollision(enemy) {
+            const playerRect = playerCar.getBoundingClientRect();
+            const enemyRect = enemy.element.getBoundingClientRect();
+            
+            return !(playerRect.right < enemyRect.left || 
+                     playerRect.left > enemyRect.right || 
+                     playerRect.bottom < enemyRect.top || 
+                     playerRect.top > enemyRect.bottom);
+        }
+
+        function explode() {
+            const explosion = document.createElement('div');
+            explosion.className = 'explosion';
+            explosion.style.left = playerCar.style.left;
+            explosion.style.bottom = '100px';
+            road.appendChild(explosion);
+            
+            playerCar.style.display = 'none';
+            
+            setTimeout(() => explosion.remove(), 500);
+        }
+
+        function endGame() {
+            gameState.isPlaying = false;
+            
+            // Save score to leaderboard
+            saveScore();
+            
+            document.getElementById('finalScore').textContent = gameState.score;
+            gameOverScreen.style.display = 'block';
+            
+            // Clean up enemies
+            gameState.enemyCars.forEach(enemy => enemy.element.remove());
+            gameState.enemyCars = [];
+        }
+
+        function gameLoop() {
+            if (!gameState.isPlaying) return;
+            
+            updateEnemies();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function restartGame() {
+            gameOverScreen.style.display = 'none';
+            playerCar.style.display = 'block';
+            startGame();
+        }
+
+        function showMenu() {
+            gameArea.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            leaderboard.style.display = 'none';
+            mainMenu.style.display = 'block';
+            
+            gameState.isPlaying = false;
+            gameState.enemyCars.forEach(enemy => enemy.element.remove());
+            gameState.enemyCars = [];
+        }
+
+        function showLeaderboard() {
+            mainMenu.style.display = 'none';
+            leaderboard.style.display = 'block';
+            displayLeaderboard();
+        }
+
+        function saveScore() {
+            let scores = JSON.parse(localStorage.getItem('neonRacerScores') || '[]');
+            scores.push({
+                name: gameState.playerName,
+                score: gameState.score,
+                map: gameState.selectedMap,
+                date: new Date().toLocaleDateString()
+            });
+            
+            // Sort by score and keep top 10
+            scores.sort((a, b) => b.score - a.score);
+            scores = scores.slice(0, 10);
+            
+            localStorage.setItem('neonRacerScores', JSON.stringify(scores));
+        }
+
+        function loadLeaderboard() {
+            return JSON.parse(localStorage.getItem('neonRacerScores') || '[]');
+        }
+
+        function displayLeaderboard() {
+            const scores = loadLeaderboard();
+            const listElement = document.getElementById('leaderboardList');
+            
+            if (scores.length === 0) {
+                listElement.innerHTML = '<div class="leaderboard-item">No scores yet! Be the first to race!</div>';
+                return;
+            }
+            
+            listElement.innerHTML = scores.map((score, index) => 
+                `<div class="leaderboard-item">
+                    <span>${index + 1}. ${score.name}</span>
+                    <span>${score.score} pts</span>
+                </div>`
+            ).join('');
+        }
+
+        // Initialize the game
+        init();
+    </script>
+</body>
+</html>
